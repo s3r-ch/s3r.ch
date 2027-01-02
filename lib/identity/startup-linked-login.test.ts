@@ -119,3 +119,14 @@ test("unavailable owner and malformed trusted configuration deny", async () => {
     assert.equal(await controller.login(), null); assert.equal(controller.current(), null);
   }
 });
+
+test("organizations may be any ascending subset of the allowed slugs", () => {
+  const [first, second] = expected().organizations;
+  const check = (organizations: StartupLoginBinding["organizations"]) => resolveStartupLinkedIdentity(
+    { ...response(), organizations }, { ...expected(), organizations }, subject, { sea_public_key: vector.seaPubkey });
+  assert.deepEqual(check([second])?.organizations, [second]);
+  assert.equal(check([]), null);
+  assert.equal(check([second, first]), null);
+  assert.equal(check([first, { ...second, slug: first.slug }]), null);
+  assert.equal(check([{ ...first, slug: "unlisted" }]), null);
+});
