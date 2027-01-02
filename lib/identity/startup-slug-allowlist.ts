@@ -22,7 +22,8 @@ function parseStartupOrganizationSlugList(value: unknown): readonly string[] {
     pack.add(entry);
   }
   // Producers list organizations in ascending slug order.
-  return Object.freeze([...new Set([...DEFAULT_STARTUP_ORGANIZATION_SLUGS, ...pack])].sort());
+  return Object.freeze([...new Set([...DEFAULT_STARTUP_ORGANIZATION_SLUGS, ...pack])]
+    .sort((left, right) => left.localeCompare(right)));
 }
 
 /** Returns the default slugs merged with any slugs the configured pack adds. */
