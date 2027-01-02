@@ -191,7 +191,7 @@ if (path.basename(process.argv[1]) === 'az') {
   if (state.invalidSignature) fail('missing signature');
   const signer = rest[rest.indexOf('--signer-workflow') + 1];
   const isOwnerPromotion = signer?.endsWith('/promote.yml') ||
-    (state.repository === 'TennesseeWindage/website' && signer?.endsWith('/deploy.yml'));
+    (state.repository === 'example-org/website' && signer?.endsWith('/deploy.yml'));
   const content = fs.readFileSync(c);
   const digest = crypto.createHash('sha256').update(content).digest('hex');
   if (isOwnerPromotion && !state.proofs.includes(digest)) return reply([]);
@@ -228,7 +228,7 @@ if (path.basename(process.argv[1]) === 'az') {
     reply({ workflow_runs: [{ id: 123, head_sha: state.revision, head_branch: state.branch, event: 'push',
       path: '.github/workflows/' + state.testWorkflow, status: 'completed', conclusion: 'success', run_attempt: 1 }] });
   } else if (b.includes('/actions/runs/456')) {
-    const workflow = state.repository === 'TennesseeWindage/website' ? 'deploy.yml' : 'promote.yml';
+    const workflow = state.repository === 'example-org/website' ? 'deploy.yml' : 'promote.yml';
     reply({ id: 456, head_sha: state.revision, run_attempt: 1, event: 'workflow_dispatch',
       head_branch: state.branch, path: '.github/workflows/' + workflow });
   } else if (b.includes('/actions/runs/123')) {
