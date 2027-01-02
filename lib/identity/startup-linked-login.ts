@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+
 import { isSeaPubkey } from "./forum-check";
-import { DEFAULT_STARTUP_ORGANIZATION_SLUGS } from "./startup-slug-allowlist";
+import { readStartupOrganizationSlugs } from "./startup-slug-allowlist";
 import { isSeaPair, type SeaPair } from "./sea";
 
 export type StartupOrganization = Readonly<{
@@ -17,7 +19,7 @@ export type StartupLoginBinding = Readonly<{
 export type StartupLinkedIdentity = StartupLoginBinding & Readonly<{
   person_id: string; broker_subject: string;
 }>;
-const slugs = DEFAULT_STARTUP_ORGANIZATION_SLUGS;
+const slugs = readStartupOrganizationSlugs(process.env, (path) => readFileSync(path, "utf8"));
 const uuid = (value: unknown): value is string => typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value) &&
   value !== "00000000-0000-0000-0000-000000000000";
