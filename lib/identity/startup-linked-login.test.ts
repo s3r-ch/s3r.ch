@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createStartupLinkedLogin, resolveStartupLinkedIdentity, type StartupLoginBinding } from "./startup-linked-login";
+import { DEFAULT_STARTUP_ORGANIZATION_SLUGS } from "./startup-slug-allowlist";
 import type { SeaPair } from "./sea";
 import vector from "./vectors/forums.json";
 const id = (value: number) => `00000000-0000-4000-8000-${String(value).padStart(12, "0")}`;
 const expected = (): StartupLoginBinding => ({ binding_sha256: "a".repeat(64), mapping_sha256: "b".repeat(64),
   sea_public_key: vector.seaPubkey, tenant_id: id(1), network_id: "isolated",
   entra: { tenant_id: id(2), object_id: id(3) },
-  organizations: ["fyberlabs", "hyperme.sh", "tennesseewindage"].map((slug, index) =>
+  organizations: DEFAULT_STARTUP_ORGANIZATION_SLUGS.map((slug, index) =>
     ({ slug, id: id(10 + index), tenant_id: id(1), roles: ["admin", "owner"] })),
 });
 const response = () => ({ ...expected(), schema_version: 1, status: "resolved", permissions: [],
@@ -117,4 +118,15 @@ test("unavailable owner and malformed trusted configuration deny", async () => {
       lookup: async () => { throw Error("unavailable"); } });
     assert.equal(await controller.login(), null); assert.equal(controller.current(), null);
   }
+});
+
+test("organizations may be any ascending subset of the allowed slugs", () => {
+  const [first, second] = expected().organizations;
+  const check = (organizations: StartupLoginBinding["organizations"]) => resolveStartupLinkedIdentity(
+    { ...response(), organizations }, { ...expected(), organizations }, subject, { sea_public_key: vector.seaPubkey });
+  assert.deepEqual(check([second])?.organizations, [second]);
+  assert.equal(check([]), null);
+  assert.equal(check([second, first]), null);
+  assert.equal(check([first, { ...second, slug: first.slug }]), null);
+  assert.equal(check([{ ...first, slug: "unlisted" }]), null);
 });

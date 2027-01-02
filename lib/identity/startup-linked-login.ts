@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+
 import { isSeaPubkey } from "./forum-check";
+import { readStartupOrganizationSlugs } from "./startup-slug-allowlist";
 import { isSeaPair, type SeaPair } from "./sea";
 
 export type StartupOrganization = Readonly<{
@@ -16,7 +19,7 @@ export type StartupLoginBinding = Readonly<{
 export type StartupLinkedIdentity = StartupLoginBinding & Readonly<{
   person_id: string; broker_subject: string;
 }>;
-const slugs = ["fyberlabs", "hyperme.sh", "tennesseewindage"];
+const slugs = readStartupOrganizationSlugs(process.env, (path) => readFileSync(path, "utf8"));
 const uuid = (value: unknown): value is string => typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value) &&
   value !== "00000000-0000-0000-0000-000000000000";
@@ -46,11 +49,13 @@ export function snapshotStartupLoginBinding(value: unknown): StartupLoginBinding
       organizations: Object.freeze([]) });
   }
   if (!object(value.entra) || !uuid(value.entra.tenant_id) || !uuid(value.entra.object_id) ||
-      value.organizations.length !== 3) return null;
+      value.organizations.length < 1 || value.organizations.length > slugs.length) return null;
   const organizations: StartupOrganization[] = [];
-  for (let index = 0; index < slugs.length; index++) {
-    const row = value.organizations[index];
-    if (!object(row) || row.slug !== slugs[index] || !uuid(row.id) || row.tenant_id !== value.tenant_id ||
+  // Each row names an allowed slug, once, in ascending order.
+  for (const row of value.organizations) {
+    const previous = organizations.at(-1)?.slug;
+    if (!object(row) || typeof row.slug !== "string" || !slugs.includes(row.slug) ||
+        (previous !== undefined && previous >= row.slug) || !uuid(row.id) || row.tenant_id !== value.tenant_id ||
         organizations.some(other => other.id === row.id) || !Array.isArray(row.roles) ||
         row.roles.length < 1 || row.roles.length > 2 ||
         row.roles.some((role, i, all) => (role !== "admin" && role !== "owner") || (i > 0 && all[i - 1] >= role))) return null;
